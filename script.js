@@ -1,0 +1,23 @@
+const starter=[
+{id:1,name:"ရိုးရိုးလက်ဖက်ရည်",cat:"tea",price:1200,stock:30,img:"https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=600&q=80"},
+{id:2,name:"နို့စိမ်းလက်ဖက်ရည်",cat:"tea",price:1800,stock:25,img:"https://images.unsplash.com/photo-1571934811356-5cc061b6821f?auto=format&fit=crop&w=600&q=80"},
+{id:3,name:"အိုက်စ်ကော်ဖီ",cat:"coffee",price:2500,stock:20,img:"https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=600&q=80"},
+{id:4,name:"ပလာတာ",cat:"food",price:2000,stock:18,img:"https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=600&q=80"},
+{id:5,name:"ကော်ဖီမစ်",cat:"coffee",price:1800,stock:20,img:"https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=600&q=80"},
+{id:6,name:"ကြက်ဥပလာတာ",cat:"food",price:3000,stock:15,img:"https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80"},
+{id:7,name:"လက်ဖက်သုပ်",cat:"food",price:2500,stock:12,img:"https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=80"},
+{id:8,name:"အမေရိကာနို",cat:"coffee",price:2200,stock:20,img:"https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=600&q=80"}];
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+if(!localStorage.getItem("sy_products"))localStorage.setItem("sy_products",JSON.stringify(starter));
+let products=read("sy_products",starter),cart=[];
+const fmt=n=>Number(n).toLocaleString("en-US")+" Ks",el=id=>document.getElementById(id);
+function toast(s){el("toast").textContent=s;el("toast").classList.add("show");setTimeout(()=>el("toast").classList.remove("show"),2200)}
+function draw(cat="all"){products=read("sy_products",starter);el("products").innerHTML=products.filter(p=>cat==="all"||p.cat===cat).map(p=>`<article class="product"><img src="${p.img||"https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=500&q=80"}" alt="${p.name}"><h3>${p.name}</h3><div class="product-foot"><span>${fmt(p.price)}</span><button class="add" data-add="${p.id}">+</button></div></article>`).join("")}
+function cartDraw(){el("cartCount").textContent=cart.reduce((a,b)=>a+b.qty,0);el("total").textContent=fmt(cart.reduce((a,b)=>a+b.price*b.qty,0));el("cartLines").innerHTML=cart.length?cart.map(i=>`<div class="cart-row"><div><strong>${i.name}</strong><small>${fmt(i.price)} × ${i.qty}</small></div><div class="qty"><button data-dec="${i.id}">−</button> ${i.qty} <button data-inc="${i.id}">+</button></div></div>`).join(""):'<p class="empty">အော်ဒါ မရှိသေးပါ။ မီနူးထဲမှ ရွေးပါ။</p>'}
+el("products").addEventListener("click",e=>{let b=e.target.closest("[data-add]");if(!b)return;let p=products.find(x=>x.id==b.dataset.add),found=cart.find(x=>x.id===p.id);if(found)found.qty++;else cart.push({...p,qty:1});cartDraw();toast("အော်ဒါထဲ ထည့်ပြီးပါပြီ")});
+el("filters").addEventListener("click",e=>{let b=e.target.closest("[data-cat]");if(!b)return;document.querySelectorAll(".filters button").forEach(x=>x.classList.remove("active"));b.classList.add("active");draw(b.dataset.cat)});
+el("cartLines").addEventListener("click",e=>{let inc=e.target.closest("[data-inc]"),dec=e.target.closest("[data-dec]");if(inc)cart.find(x=>x.id==inc.dataset.inc).qty++;if(dec){let x=cart.find(x=>x.id==dec.dataset.dec);x.qty--;if(x.qty<1)cart=cart.filter(y=>y.id!==x.id)}cartDraw()});
+function cartOpen(v){el("cart").classList.toggle("open",v);el("shade").classList.toggle("show",v)}
+el("openCart").onclick=()=>cartOpen(true);el("closeCart").onclick=()=>cartOpen(false);el("shade").onclick=()=>cartOpen(false);
+el("placeOrder").onclick=async()=>{if(!cart.length)return toast("အော်ဒါ မရှိသေးပါ");let name=el("customerName").value.trim(),phone=el("customerPhone").value.trim();if(!name||!phone)return toast("အမည်နဲ့ ဖုန်းနံပါတ် ဖြည့်ပါ");let order={id:Date.now(),name,phone,note:el("customerNote").value,items:cart.map(x=>({id:x.id,name:x.name,qty:x.qty,price:x.price})),total:cart.reduce((a,b)=>a+b.price*b.qty,0),status:"အသစ်",date:new Date().toISOString()};let orders=read("sy_orders",[]);orders.unshift(order);localStorage.setItem("sy_orders",JSON.stringify(orders));let msg=`ရွှေရွက် Tea Shop အော်ဒါ\nအမည်: ${name}\nဖုန်း: ${phone}\n${order.items.map(x=>`${x.name} x ${x.qty} = ${fmt(x.price*x.qty)}`).join("\n")}\nစုစုပေါင်း: ${fmt(order.total)}\nမှတ်ချက်: ${order.note||"-"}`;try{await navigator.clipboard.writeText(msg);toast("အော်ဒါစာသား ကူးယူပြီးပါပြီ")}catch{window.prompt("အော်ဒါစာသားကို ကူးယူပါ",msg)}cart=[];cartDraw();cartOpen(false)};
+el("year").textContent=new Date().getFullYear();draw();cartDraw();
